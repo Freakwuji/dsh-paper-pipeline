@@ -1,8 +1,10 @@
-﻿# DSH Paper Pipeline
+# DSH Paper Pipeline
 
 > **English** | [中文](README.zh.md)
 >
 > Version 2.2 · updated 2026-11-28 · a skill bundle for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (dsh)
+>
+> Development references — origin, papers, BibTeX, and the real incidents behind each rule: [REFERENCES.md](REFERENCES.md)
 >
 > An academic-paper workflow for **experiments that actually run**: 8 stages + 1 knowledge round,
 > 3 human gates, 2 automatic gates, 15 hard constraints, and an executable `workflow` orchestration script.

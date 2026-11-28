@@ -1,11 +1,13 @@
+# DSH 科研流水线（Paper Pipeline）结构说明
 
 > [English](README.md) | **中文**
-﻿# DSH 科研流水线（Paper Pipeline）结构说明
 
 > 版本 2.2 ｜ 更新于 2026-11-28 ｜ 面向 DeepSeek Harness（dsh）的技能包
 >
 > 一套用于**真跑实验**的学术论文产出流程：8 个阶段 + 1 个知识补充轮、3 道人工门控、2 个自动闸门、
 > 15 条硬约束，外加可执行的 `workflow` 编排脚本。
+>
+> 研发参考资料（缘起、文献、BibTeX、规则对应的真实事故）：[REFERENCES.md](REFERENCES.md)
 
 ---
 
