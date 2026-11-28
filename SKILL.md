@@ -29,11 +29,11 @@ metadata:
 |---|---|---|---|---|
 | S1 | 定义 | `plans/01-topic.md`、`docs/scan.md` | — | 问题可证伪；方向盘点已检索 |
 | S2 | 文献 | `docs/literature.json`、`docs/gaps.md` | **G1** | 全部来自 API、带可解析 id、≥30 篇 |
-| S3 | 设计 | `plans/03-experiments.md` | **G2** | 假设→实验矩阵→消融→预算 一一对应 |
+| S3 | 设计 | `plans/03-experiments.md` | **G2** | 假设→矩阵→消融→预算；**每个核心假设 ≥2 条实验分支 + 剪枝标准** |
 | S4 | 代码+执行 | `code/`、`results/`、`results/logs/` | — | pilot 估时、真实收敛判据、无伪造 |
 | S5 | 分析 | `docs/analysis.md`、`docs/tables.md` | — | 只引用真实数字；口径全列 |
-| S6 | 写作 | `paper/mypaper/`、`docs/report.md` | — | 每句结论都有对应证据 |
-| S7 | 评审 | `docs/review.md` | — | **独立上下文**评审，不是自评 |
+| S6 | 写作 | `paper/mypaper/`、`docs/report.md` | — | 每句结论都有对应证据；图表要过回路 |
+| S7 | 评审 | `docs/review.md` | — | **独立上下文**评审 + **对着硬约束逐条打勾** + **三类归档** |
 | S8 | 对账 | `docs/evidence-check.md` | **G3** | 逐项对账通过才交付 |
 
 门控含义：到这里**停下来问人**。**PIVOT / 开新方向之前必须先过「新方向闸门」**（见 references/search-playbook.md）。
@@ -129,6 +129,7 @@ metadata:
 
 - **1–2 个核心创新点**，其余简洁。堆模块 = 拒稿信号
 - **Figure 1 霸权**：初稿前先定图 1 要传达什么
+- **图表要走回路**：渲染出图 → 用视觉工具读一遍 → 只问一件事「光看这张图，能不能说出核心贡献」→ 不能就改。别写完就交
 - **字数下界**：Abstract 150–250 / Intro 800–1000 / Related Work 600–800 / Method 1000–1500 / Experiments 800–1200 / Results 600–800 / Discussion 400–600 / Limitations 200–300
 - 字不够只能加**实质内容**，不许车轱辘话
 - 参考文献不手写：从 `literature.json` 生成 `.bib`，正文只引用其中存在的 key
@@ -156,8 +157,33 @@ metadata:
 | 要做统计、写结果、报数字 | `references/stats-reporting.md` |
 | 超预算 / 想放弃 / 撞限流 | `references/cost-gate.md` |
 
+## 本流程的自证方式（先读，再决定是否采信它）
+
+**本流程尚未做过对照验证。** 同类研究给出的警示很硬：一项覆盖 56 任务 × 9 模型 × 3 provider（7,560 次运行）的技能消融发现，**完整技能相对"只给任务"没有显著提升**（p ≥ 0.396，变体间总差异 1.2pp），而且 **token 匹配对照显示：技能效果与"格式相同但内容无关的文本"相当**。
+
+所以别默认它有用。要验证，用这个最小设计：
+
+| 臂 | 内容 |
+|---|---|
+| A | 只给任务描述 |
+| B | 任务 + 本 skill |
+| **C** | 任务 + **等长但无关**的 skill 文本（安慰剂对照） |
+
+**判据要可数，不要"感觉更好"**：拦下的伪造数、证据对不上的发现数、被纠正的口径数、返工轮次。
+
+**最便宜的真题**：找一篇有公开数据与代码的论文 → 抹掉结论 → 用流水线重跑 → 看能否拿回同样结论（对照的是"能否重现"，不是"能否创新"）。
+
+**已知同类工作与可借鉴点**：
+
+- **AI Scientist-v2**（arXiv 2504.08066）：agentic tree search + 独立 experiment manager + VLM 图表回路；曾有一篇全 AI 生成稿超过 workshop 人类平均接收线。→ 我们只借了「多分支 + 剪枝」的思想，没搬完整树搜索（成本不匹配）。
+- **ResearchClawBench**（arXiv 2606.07591）：40 任务 / 10 学科，隐藏目标论文、专家 rubric；最强自主 agent 均分 **21.5**，前沿均值 26.5。失败集中在 **protocol_mismatch / evidence_mismatch / missing_scientific_core** —— 这三类直接用作 S7 的归档类别。
+- **技能消融**（arXiv 2607.07504）：见上，是对所有"写一份 skill 就变强"的通用警示。
+
 ## 交付前自检
 
+- [ ] S3 每个核心假设有 ≥2 条实验分支 + 剪枝标准
+- [ ] S7 已按三类归档（`protocol_mismatch` / `evidence_mismatch` / `missing_scientific_core`），且对着 15 条硬约束逐条打过勾
+- [ ] 图表过过回路（渲染 → 读图 → 说不出贡献就改）
 - [ ] 每个结论都标了 n；n<6 只当"观察"，多重比较已校正
 - [ ] 样本有 `sha256_16 + mtime` 冻结，未被覆盖
 - [ ] 报告数字由脚本从 stats 渲染，没有手写

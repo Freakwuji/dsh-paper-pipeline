@@ -1,8 +1,8 @@
-# DSH Paper Pipeline
+﻿# DSH Paper Pipeline
 
 > **English** | [中文](README.zh.md)
 >
-> Version 2.1 · updated 2026-11-28 · a skill bundle for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (dsh)
+> Version 2.2 · updated 2026-11-28 · a skill bundle for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (dsh)
 >
 > An academic-paper workflow for **experiments that actually run**: 8 stages + 1 knowledge round,
 > 3 human gates, 2 automatic gates, 15 hard constraints, and an executable `workflow` orchestration script.
@@ -227,7 +227,31 @@ A real run (2.9 hours, 555 tool calls, 52 searches, 39 subagents) left dozens of
 
 ---
 
-## 12. Known limitations
+## 12. Read this first: how to verify this workflow (and related work)
+
+**This workflow has not been validated in a controlled comparison.** The warning from related work is blunt: a skill ablation across 56 tasks × 9 model configurations × 3 providers (7,560 runs) found that **full generated skills gave no significant improvement over prompting with the task alone** (p ≥ 0.396; 1.2 pp spread across all variants), and a **token-matched control showed that skill effects are comparable to skill-formatted content that is irrelevant to the task**.
+
+So do not assume it helps. To check, use this minimal design:
+
+| Arm | Content |
+|---|---|
+| A | Task description only |
+| B | Task + this skill |
+| **C** | Task + **equal-length, irrelevant** skill text (placebo control) |
+
+**Count, don't feel**: fabrications caught, evidence mismatches found, conventions corrected, rework rounds.
+
+**Cheapest real test**: take a paper with public data and code → strip its conclusions → run the pipeline → see whether it recovers the same conclusions.
+
+### Related work
+
+- **AI Scientist-v2** ([arXiv 2504.08066](https://arxiv.org/abs/2504.08066)): agentic tree search with a dedicated experiment manager and a VLM feedback loop for figures; one fully AI-generated manuscript exceeded the average human acceptance threshold at an ICLR workshop. → we borrowed only the idea of multiple branches plus pruning, not the full tree search.
+- **ResearchClawBench** ([arXiv 2606.07591](https://arxiv.org/abs/2606.07591)): 40 tasks across 10 domains, hidden target papers and expert rubrics; the strongest autonomous agent averages **21.5** and the frontier mean is 26.5. Failures concentrate in three classes, used directly as the S7 classification: `protocol_mismatch` / `evidence_mismatch` / `missing_scientific_core`.
+- **Skill ablation** ([arXiv 2607.07504](https://arxiv.org/abs/2607.07504)): see above — a general caution against assuming that writing a skill makes an agent better.
+
+---
+
+## 13. Known limitations
 
 1. **The constraints are soft** — the model may not follow them; gates rely on a human watching
 2. **It cannot guarantee novelty** — only that nothing is fabricated, overclaimed or broken
@@ -236,6 +260,6 @@ A real run (2.9 hours, 555 tool calls, 52 searches, 39 subagents) left dozens of
 
 ---
 
-## 13. License
+## 14. License
 
 Apache-2.0

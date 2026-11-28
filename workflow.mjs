@@ -216,6 +216,7 @@ ${(args.gaps || '').toString().slice(0, 20000)}
 0. 【先搜】检索该方向的常用基准/数据集/评测协议与当前 SOTA 数值——不许自造基准，也不许拿过时基线；
    查到的来源 URL 记进 plans/03-experiments.md
 1. 每个假设对应至少一个可判定的实验；每个"声称有效的组件"必须有一行消融
+1b. **每个核心假设至少给 2 条实验分支**，每条分支写明「什么结果就剪掉它」（prune_if）。单一线性计划一旦走死就没有退路——分支是树搜索的轻量替代
 2. 基线要标出调参计划（投入不得低于本方法）
 3. 给出 seed 次数与条件数；条件 >100 时把 seed 降到 3-5
 4. 给出 pilot 方案（先跑 1 组估时）与总预算估计
@@ -223,7 +224,7 @@ ${(args.gaps || '').toString().slice(0, 20000)}
     label: 'S3 实验设计',
     schema: {
       type: 'object',
-      required: ['experiments', 'baselines', 'kill_criteria'],
+      required: ['experiments', 'baselines', 'kill_criteria', 'branches'],
       additionalProperties: false,
       properties: {
         experiments: {
@@ -255,6 +256,19 @@ ${(args.gaps || '').toString().slice(0, 20000)}
           },
         },
         kill_criteria: { type: 'array', items: { type: 'string' } },
+        branches: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['hypothesis', 'branch', 'prune_if'],
+            additionalProperties: false,
+            properties: {
+              hypothesis: { type: 'string' },
+              branch: { type: 'string' },
+              prune_if: { type: 'string' },
+            },
+          },
+        },
         budget_note: { type: 'string' },
       },
     },
@@ -349,12 +363,14 @@ if (segment === 'review') {
 6. 统计纪律：效应量分母/自由度/单双侧有没有声明？有没有在没检验的情况下写"显著"？
    预注册与事后有没有分表？口径×场景是不是全列了（有没有选择性只报有利行）？
 7. 素材合格性：用于实验的锚段/样本，是否真的具备假设要的特征？（曾出现"对话锚段零对白"）
+8. **对着 15 条硬约束逐条打勾**，不要自由发挥；每条结论必须落进三类之一并写进 error_classes：
+   protocol_mismatch（实验协议与声称不一致）/ evidence_mismatch（数字或结论对不上日志）/ missing_scientific_core（没有真正的科学内核）
 
 给出二值检查清单结果，而不是 1-10 分。`, {
     label: 'S7 独立评审',
     schema: {
       type: 'object',
-      required: ['verdict', 'fabrication_flags', 'must_fix', 'should_fix'],
+      required: ['verdict', 'fabrication_flags', 'must_fix', 'should_fix', 'error_classes'],
       additionalProperties: false,
       properties: {
         verdict: { type: 'string', enum: ['accept', 'borderline', 'reject'] },
@@ -384,6 +400,18 @@ if (segment === 'review') {
         },
         must_fix: { type: 'array', items: { type: 'string' } },
         should_fix: { type: 'array', items: { type: 'string' } },
+        error_classes: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['category', 'item'],
+            additionalProperties: false,
+            properties: {
+              category: { type: 'string', enum: ['protocol_mismatch', 'evidence_mismatch', 'missing_scientific_core'] },
+              item: { type: 'string' },
+            },
+          },
+        },
       },
     },
   })
