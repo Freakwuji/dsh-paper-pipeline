@@ -34,14 +34,14 @@ metadata:
 | S5 | 分析 | `docs/analysis.md`、`docs/tables.md` | — | 只引用真实数字；口径全列 |
 | S6 | 写作 | `paper/mypaper/`、`docs/report.md` | — | 每句结论都有对应证据；图表要过回路 |
 | S7 | 评审 | `docs/review.md` | — | **独立上下文**评审 + **对着硬约束逐条打勾** + **三类归档** |
-| S8 | 对账 | `docs/evidence-check.md` | **G3** | 逐项对账通过才交付 |
+| S8 | 对账 | `docs/evidence-check.md` | **G3** | **`scripts/check_paper.py` 退出码 0** + 逐项对账通过才交付 |
 
 门控含义：到这里**停下来问人**。**PIVOT / 开新方向之前必须先过「新方向闸门」**（见 references/search-playbook.md）。
 
 ## 硬约束（违反即停，不许变通）
 
 1. **反伪造（代码层）**：禁 `random.uniform` 类伪造；必须真实算法 + 真实收敛判据（连续 N 次目标变化 < 1e-8）；NaN/Inf 溯源修逻辑，禁 `try/except`、`nan_to_num` 掩盖。
-2. **证据一致性 + 样本冻结**：论文里每个数字、每个 trial 数、每个声称做过的检验，都要能在 `results/` 里精确找到；不符即 `CRITICAL_FABRICATION` 退回 S4。收样后给每份样本记 `sha256_16 + mtime` 冻结，**同一路径不要派多个子代理**——子代理晚收尾会覆盖已经进了统计的样本。**报告里的数字必须由脚本从 stats 文件渲染，禁止手写。**
+2. **证据一致性 + 样本冻结**：论文里每个数字、每个 trial 数、每个声称做过的检验，都要能在 `results/` 里精确找到；不符即 `CRITICAL_FABRICATION` 退回 S4。收样后给每份样本记 `sha256_16 + mtime` 冻结，**同一路径不要派多个子代理**——子代理晚收尾会覆盖已经进了统计的样本。**报告里的数字必须由脚本从 stats 文件渲染，禁止手写**，并由 `scripts/check_paper.py` 机械核对（见 §交付前机械对账）。
 3. **统计口径 + 样本量**：效应量分母（样本 SD 还是总体 SD）、n 还是 n−1、单侧还是双侧，逐项声明。**n=3 只算探索，写成结论需 n≥6 复现**；多重比较必须校正（例如 4 条假设 α=0.0125）。任何没有样本量下限的"结论"一律降级为"观察"。
 4. **措辞纪律**：没有检验就不许写「显著」。有检验就写「完全分离 + 单侧 p=0.05」这类可核对的说法。
 5. **预注册分表**：设计时写死的对比才叫预注册；事后加的一律标 `exploratory`，不许挂到预注册名下。
@@ -142,6 +142,7 @@ metadata:
 | 阶段编排 | `workflow`，脚本见同目录 `workflow.mjs` |
 | 独立评审 | `subagent`（全新上下文） |
 | 实验执行 | `pwsh` + python，结果写 `results/results.json` |
+| **交付前机械对账** | `python scripts/check_paper.py <paper> --ledger results/results.json` |
 | 写作落盘 | `write` |
 | 成本复核 | `recheck` segment |
 | 上下文纪律 | `context-discipline` skill |
@@ -179,8 +180,21 @@ metadata:
 - **ResearchClawBench**（arXiv 2606.07591）：40 任务 / 10 学科，隐藏目标论文、专家 rubric；最强自主 agent 均分 **21.5**，前沿均值 26.5。失败集中在 **protocol_mismatch / evidence_mismatch / missing_scientific_core** —— 这三类直接用作 S7 的归档类别。
 - **技能消融**（arXiv 2607.07504）：见上，是对所有"写一份 skill 就变强"的通用警示。
 
+## 交付前机械对账（S8 · G3 硬门禁）
+
+```powershell
+python scripts\check_paper.py paper\main.tex --ledger results\results.json
+python scripts\check_paper.py paper\main.md  --ledger results\results.json --strict
+```
+
+**退出码 = FAIL 数；S8 要求 FAIL=0**（G3 的一部分，不是建议）。查：图表编号跳号重号 / 空图注 / 悬空引用 · **结果段数字能否追回台账**（含 SD、p 值、`n=6`） · 样本 `sha256_16` 冻结 · 「显著」附近无 p 值。**结果段所有数字都要进台账**（唯一真源）；台账是超集，`meta` 不进正文只报 WARN；投稿前加 `--strict`。
+
+> 逐项判据与验收记录 → `evals/RESULTS.md`。不代替 S7 独立评审，也查不出台账本身是否来自真实日志。
+> `workflow` 跑不了 shell：由 S8 主 agent 执行（或派 subagent，回执须附原始输出与退出码）。
+
 ## 交付前自检
 
+- [ ] **`check_paper.py` 退出码 0**（图/表引用 + 结果段数字可追溯 + 样本冻结通过）
 - [ ] S3 每个核心假设有 ≥2 条实验分支 + 剪枝标准
 - [ ] S7 已按三类归档（`protocol_mismatch` / `evidence_mismatch` / `missing_scientific_core`），且对着 15 条硬约束逐条打过勾
 - [ ] 图表过过回路（渲染 → 读图 → 说不出贡献就改）
@@ -212,4 +226,5 @@ metadata:
 - ❌ 用 1–10 自评分当质量门
 - ❌ 无 `max_rounds` 的 REFINE 循环
 - ❌ 论文写完才发现 trial 数对不上
+- ❌ S8 只让模型"逐项对一遍"，不跑 `check_paper.py`（自称查过 ≠ 查过）
 - ❌ 把"环境配置踩的坑"写成研究贡献

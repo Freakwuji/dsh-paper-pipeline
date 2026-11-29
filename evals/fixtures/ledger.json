@@ -1,0 +1,45 @@
+{
+  "meta": {
+    "model_id": "resnet18",
+    "temperature": 0,
+    "seed": 20260101
+  },
+  "configs": {
+    "baseline": {
+      "accuracy": 0.872,
+      "accuracy_sd": 0.015,
+      "n": 6
+    },
+    "ours": {
+      "accuracy": 0.913,
+      "accuracy_sd": 0.012,
+      "n": 6
+    }
+  },
+  "analysis": {
+    "delta_pp": 4.1,
+    "p_value": 0.003
+  },
+  "ablation": {
+    "w_o_adapter": {
+      "accuracy": 0.905,
+      "n": 6
+    }
+  },
+  "attack": {
+    "eps_8_255": {
+      "accuracy": 0.788,
+      "n": 6
+    },
+    "eps_16_255": {
+      "accuracy": 0.694,
+      "n": 6
+    }
+  },
+  "samples": [
+    {
+      "path": "evals/fixtures/sample.txt",
+      "sha256_16": "8e517e73f6e42537"
+    }
+  ]
+}

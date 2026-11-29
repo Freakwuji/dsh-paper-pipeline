@@ -3,4 +3,7 @@
 results/
 data/
 .tmp/
-
+__pycache__/
+*.pyc
+# 由 evals/fixtures/make_fixtures.py 重生成，不入库
+evals/fixtures/bad.docx

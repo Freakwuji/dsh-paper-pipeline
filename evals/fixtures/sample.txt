@@ -1,0 +1,2 @@
+样本文件：用来验证 sha256_16 冻结校验。
+改动这个文件应当让 check_paper.py 报 SAMPLE_NOT_FROZEN。
