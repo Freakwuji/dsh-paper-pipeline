@@ -1,6 +1,6 @@
 ﻿node_modules/
 *.log
-results/
+/results/
 data/
 .tmp/
 __pycache__/
