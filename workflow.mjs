@@ -1,4 +1,4 @@
-// paper-pipeline · workflow 编排模板
+﻿// paper-pipeline · workflow 编排模板
 // 用法：把本文件内容作为 DSH `workflow` 工具的 script 传入，args 至少给 { topic, venue, segment }。
 //   segment ∈ define | literature | design | analysis | review | writing
 // 每个 segment 是一次独立调用 —— 因为 workflow 无法中途暂停等人工审批，
@@ -89,6 +89,8 @@ if (segment === 'literature') {
 - 至少 20 篇，按相关性排序
 - 每条必须带可解析的 DOI 或 arXiv id；解析不到的不要写进来
 - 记录：标题、年份、来源、id、一句话核心贡献
+- **每轮检索结束先在回答里报一行状态**：Status: found=<本轮命中> | resolvable_id=<其中带可解析 id> | query=<关键词>；把最后一轮的状态填进 status 字段
+- 达不到 20 篇、或 id 不可解析时，换一个关键词角度再来一轮（最多 3 轮）；仍未达标就在 status 里写清"查过、无果"的角度
 
 只返回真实检索到的结果。`, {
       label: 'S2 核心文献',
@@ -97,6 +99,7 @@ if (segment === 'literature') {
         required: ['papers'],
         additionalProperties: false,
         properties: {
+          status: { type: 'string' },
           papers: {
             type: 'array',
             items: {
@@ -120,6 +123,7 @@ if (segment === 'literature') {
 你是文献挖掘助手。用 domain_search 检索与主题「${topic}」相邻的方法/基准方向：
 - 至少 10 篇：相关工作的方法、常用 benchmark、数据集
 - 每条带 DOI / arXiv id
+- 报一行状态：Status: found=<命中> | resolvable_id=<带 id> | query=<关键词>
 只返回真实检索结果。`, {
       label: 'S2 相邻文献',
       schema: {
@@ -127,6 +131,7 @@ if (segment === 'literature') {
         required: ['papers'],
         additionalProperties: false,
         properties: {
+          status: { type: 'string' },
           papers: {
             type: 'array',
             items: {
@@ -202,7 +207,12 @@ ${JSON.stringify(papers).slice(0, 40000)}
     },
   })
 
-  return { paper_count: papers.length, below_threshold: papers.length < 30, papers, gaps }
+  // 状态行：让模型/人一眼看出"够不够、还缺什么"，而不是固定跑 N 轮（照 paper-qa 的 make_status）
+  const withId = papers.filter((p) => p && typeof p.id === 'string' && p.id.trim()).length
+  const status = `Status: total=${papers.length} | with_id=${withId} | target=30 | action=${papers.length < 30 || withId < papers.length ? 'continue-search-and-fix-ids' : 'proceed-to-gaps'}`
+  log(status)
+
+  return { status, paper_count: papers.length, below_threshold: papers.length < 30, papers, gaps }
 }
 
 // ---------------------------------------------------------------- S3 实验设计（门控 G2）
@@ -363,7 +373,7 @@ if (segment === 'review') {
 6. 统计纪律：效应量分母/自由度/单双侧有没有声明？有没有在没检验的情况下写"显著"？
    预注册与事后有没有分表？口径×场景是不是全列了（有没有选择性只报有利行）？
 7. 素材合格性：用于实验的锚段/样本，是否真的具备假设要的特征？（曾出现"对话锚段零对白"）
-8. **对着 17 条硬约束逐条打勾**，不要自由发挥；每条结论必须落进三类之一并写进 error_classes：
+8. **对着 18 条硬约束逐条打勾**，不要自由发挥；每条结论必须落进三类之一并写进 error_classes：
    protocol_mismatch（实验协议与声称不一致）/ evidence_mismatch（数字或结论对不上日志）/ missing_scientific_core（没有真正的科学内核）
 
 给出二值检查清单结果，而不是 1-10 分。`, {

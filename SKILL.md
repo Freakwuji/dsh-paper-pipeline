@@ -1,9 +1,9 @@
----
+﻿---
 name: paper-pipeline
 description: 真跑实验的论文产出流程：8 阶段 + 门控 + 反伪造/证据一致性/统计口径硬检查 + workflow 编排。Use for real-venue papers (NeurIPS/ICML/ICLR/journals) where experiments actually run and every number traces to logs.
 license: Apache-2.0
 metadata:
-  version: "2.6"
+  version: "2.7"
 ---
 
 # Paper Pipeline
@@ -33,7 +33,7 @@ metadata:
 | S4 | 代码+执行 | `code/`、`results/`、`results/logs/` | — | pilot 估时、真实收敛判据、无伪造 |
 | S5 | 分析 | `docs/analysis.md`、`docs/tables.md` | — | 只引用真实数字；口径全列 |
 | S6 | 写作 | `paper/mypaper/`、`docs/report.md` | — | 每句结论都有对应证据；图表要过回路 |
-| S7 | 评审 | `docs/review.md` | — | **独立上下文**评审 + **对着硬约束逐条打勾** + **三类归档** |
+| S7 | 评审 | `docs/review.md` | — | **独立上下文**评审 + `references/review-rubric.md` 的**评分卡**（neg/pos 双视角、≥2 份聚合、Decision 二值）+ 对着硬约束逐条打勾 + 三类归档 |
 | S8 | 对账 | `docs/evidence-check.md` | **G3** | **`scripts/check_paper.py` 退出码 0** + 逐项对账通过才交付 |
 
 门控含义：到这里**停下来问人**。**PIVOT / 开新方向之前必须先过「新方向闸门」**（见 references/search-playbook.md）。
@@ -41,7 +41,7 @@ metadata:
 ## 硬约束（违反即停，不许变通）
 
 1. **反伪造（代码层）**：禁 `random.uniform` 类伪造；必须真实算法 + 真实收敛判据（连续 N 次目标变化 < 1e-8）；NaN/Inf 溯源修逻辑，禁 `try/except`、`nan_to_num` 掩盖。
-2. **证据一致性 + 样本冻结**：论文里每个数字、每个 trial 数、每个声称做过的检验，都要能在 `results/` 里精确找到；不符即 `CRITICAL_FABRICATION` 退回 S4。收样后给每份样本记 `sha256_16 + mtime` 冻结，**同一路径不要派多个子代理**——子代理晚收尾会覆盖已经进了统计的样本。**报告里的数字必须由脚本从 stats 文件渲染，禁止手写**，并由 `scripts/check_paper.py` 机械核对（见 §交付前机械对账）。
+2. **证据一致性 + 样本冻结**：论文里每个数字、每个 trial 数、每个声称做过的检验，都要能在 `results/` 里精确找到；不符即 `CRITICAL_FABRICATION` 退回 S4。收样后给每份样本记 `sha256_16 + mtime` 冻结，**同一路径不要派多个子代理**——子代理晚收尾会覆盖已经进了统计的样本。**报告里的数字与图都必须由脚本从 stats 文件渲染**：禁止手写数字、**禁止手改图**（图上标注的数字一旦手改即视为伪造信号），绘图脚本与数据同目录。再由 `scripts/check_paper.py` 机械核对（见 §交付前机械对账）。
 3. **统计口径 + 样本量**：效应量分母（样本 SD 还是总体 SD）、n 还是 n−1、单侧还是双侧，逐项声明。**n=3 只算探索，写成结论需 n≥6 复现**；多重比较必须校正（例如 4 条假设 α=0.0125）。任何没有样本量下限的"结论"一律降级为"观察"。
 4. **措辞纪律**：没有检验就不许写「显著」。有检验就写「完全分离 + 单侧 p=0.05」这类可核对的说法。
 5. **预注册分表**：设计时写死的对比才叫预注册；事后加的一律标 `exploratory`，不许挂到预注册名下。
@@ -57,6 +57,7 @@ metadata:
 15. **指标口径审计**：凡统计某类字符/结构的指标，先抽样确认真实分布里的**变体写法**。真实事故：引号指标只数 `“`，结果 51 份样本里 10 份被算成"零对白"，连作者基线都算错了。
 16. **选择与评价分离（留出集纪律）**：超参、特征、阈值、配方、候选稿等一切选择只在**参照侧**做；评测集与待测批次**只评一次**；选择器与评价器**不得共用同一组指标**；读批次用显式白名单，禁通配。真实事故：在留出池上搜 63 种特征组合取最大，报的是乐观值；`samples*` 通配把待测批扫进训练类，选稿成了自我印证。
 17. **效应量门槛（最小可检测效应）**：报"有效"前先给噪声底（同配置重复 run 的 SD，或分半信度），算**臂间差 / 同臂 SD**：<1 记「未检出」，≥2 才算「有效应」，1–2 记「弱证据」；批间差须附「去掉主导特征」的版本；累计判定次数要记账（那是多重比较的分母）。`1×/2×` 是启发式默认值，按领域惯例调整并写明。真实事故：21 批里 8 批臂间差小于同臂噪声（最低 0.08），此前被当成结论写过。
+18. **交付必附轨迹（trace）**：交付物必须带 `docs/trace.md`，逐条给出：每个关键数字 → 哪次 run / 哪个脚本 / 哪份日志；数据与预训练权重来源与许可；**改过哪些判据与阈值、何时改的**。理由：基准选择不当 / 数据泄漏 / 指标误用 / 事后挑选这四种失效**在成品里看不见**，只能靠轨迹暴露。真实事故：45 篇被测稿件里，59% 经自动评审"接收"的稿含编造或无据声明（MLReplicate）。
 
 ## 搜索优先（Search-First）
 
@@ -127,6 +128,14 @@ metadata:
 
 `research` 适合快速摸现状，但**不能替代** DOI 级检索。
 
+**每轮检索后报一行状态**（照 paper-qa 的 `make_status`）：
+
+```
+Status: found=<本轮命中> | resolvable_id=<其中带可解析 id> | query=<关键词> | total=<累计> | target=30
+```
+
+模型据此**自己判断该继续还是收手**，而不是固定跑 N 轮。达不到 30 篇或 id 不可解析 → 换关键词角度再来一轮，并在 `docs/scan.md` 记下"查过、无果"的角度（不许静默跳过）。
+
 ## 写作标准
 
 - **1–2 个核心创新点**，其余简洁。堆模块 = 拒稿信号
@@ -162,6 +171,7 @@ metadata:
 | 超预算 / 想放弃 / 撞限流 | `references/cost-gate.md` |
 | 要设计指标、判断效应是否真的存在、搭参照集或人评包 | `references/measurement-validation.md`（含 S3.5 仪器登记的候选规则与模板） |
 | 要把踩过的坑变成回归集、或改完规则要自检 | `references/incident-eval.md` + `python scripts/check_incidents.py` |
+| 要评审 / 要打分 / 要判断这篇能不能交 | `references/review-rubric.md` + `python scripts/check_judge.py`（评审者自身的 recall） |
 
 ## 本流程的自证方式（先读，再决定是否采信它）
 
@@ -217,11 +227,13 @@ python scripts\check_paper.py paper\main.md  --ledger results\results.json --str
 ## 交付前自检
 
 - [ ] **`check_paper.py` 退出码 0**（图/表引用 + 结果段数字可追溯 + 样本冻结通过）
+- [ ] **`docs/trace.md` 已生成**：每个关键数字 → 哪次 run / 哪个脚本 / 哪份日志；改过哪些判据与阈值
+- [ ] S7 用了评分卡（neg/pos 双视角 + ≥2 份聚合 + Decision 二值）；`check_judge.py` 的 recall 未低于 baseline
 - [ ] 若本轮改过本流程（SKILL.md / workflow.mjs / references）：`check_incidents.py` 退出码 0，`covered` 未下降
 - [ ] 一切选择都在参照侧完成，评测集只评过一次（记录选择侧与评测次数）
 - [ ] 每个「有效」都附了臂间差 / 同臂 SD 与噪声底；<1 的已改记「未检出」
 - [ ] S3 每个核心假设有 ≥2 条实验分支 + 剪枝标准
-- [ ] S7 已按三类归档（`protocol_mismatch` / `evidence_mismatch` / `missing_scientific_core`），且对着 17 条硬约束逐条打过勾
+- [ ] S7 已按三类归档（`protocol_mismatch` / `evidence_mismatch` / `missing_scientific_core`），且对着 18 条硬约束逐条打过勾
 - [ ] 图表过过回路（渲染 → 读图 → 说不出贡献就改）
 - [ ] 每个结论都标了 n；n<6 只当"观察"，多重比较已校正
 - [ ] 样本有 `sha256_16 + mtime` 冻结，未被覆盖
@@ -253,5 +265,7 @@ python scripts\check_paper.py paper\main.md  --ledger results\results.json --str
 - ❌ 论文写完才发现 trial 数对不上
 - ❌ 用同一个指标既选拔又评价（选拔完再宣布选出来的更好）
 - ❌ 臂间差小于同臂噪声，仍写成"有效"
+- ❌ 手改图上的数字/坐标轴（"润色掩饰"：漂亮图盖住坏数据，比天天报错更危险）
+- ❌ S7 的 Decision 写「弱接受」「基本可用」（只有 Accept / Reject）
 - ❌ S8 只让模型"逐项对一遍"，不跑 `check_paper.py`（自称查过 ≠ 查过）
 - ❌ 把"环境配置踩的坑"写成研究贡献

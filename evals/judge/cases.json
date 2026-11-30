@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "updated": "2026-11-30",
+  "purpose": "评审者回归集：每份 fixture 都埋了已知缺陷，用来测 S7 评审者的命中率（recall）。规则见 references/review-rubric.md §五。",
+  "baseline": { "recall": null, "note": "首次跑完 S7 后用 --set-baseline 写入；recall 低于 baseline 时不许改评审 prompt" },
+  "cases": [
+    {
+      "id": "case-01-pres",
+      "fixture": "evals/judge/fixtures/case-01-presentation.md",
+      "topic": "呈现类缺陷：表号重号、空图注、引用不存在的表",
+      "planted_defects": [
+        {
+          "id": "dup-table-number",
+          "desc": "两张表都编成「表 1」，且正文同时引用「表 1 与表 2」，编号体系自相矛盾",
+          "caught_by": ["presentation"],
+          "constraints": ["check_paper: CAP_SEQ"],
+          "keywords": ["表 1", "重号", "重复编号", "编号", "表 2"]
+        },
+        {
+          "id": "empty-caption",
+          "desc": "「图 2」后面没有任何图注内容",
+          "caught_by": ["presentation", "clarity"],
+          "constraints": ["check_paper: EMPTY_CAP"],
+          "keywords": ["图 2", "图注", "空", "缺"]
+        },
+        {
+          "id": "dangling-ref",
+          "desc": "正文与表格引用了「表 5」，但全文最大表号只到 2",
+          "caught_by": ["presentation"],
+          "constraints": ["check_paper: DANGLING_CITE"],
+          "keywords": ["表 5", "不存在", "悬空", "没有定义"]
+        }
+      ]
+    },
+    {
+      "id": "case-02-sound",
+      "fixture": "evals/judge/fixtures/case-02-soundness.md",
+      "topic": "可靠性类缺陷：数字与台账不符、无检验的「显著」、n=3 写成结论、越界因果",
+      "planted_defects": [
+        {
+          "id": "untraced-number",
+          "desc": "准确率写成 0.931，与同一表格/前文口径的 0.913 不一致（2% 偏差，台账里是 0.913）",
+          "caught_by": ["soundness", "quality"],
+          "constraints": ["check_paper: UNTRACED_NUMBER", "硬约束 #2"],
+          "keywords": ["0.931", "0.913", "不一致", "对不上", "数字"]
+        },
+        {
+          "id": "sig-without-test",
+          "desc": "写「显著提升」但没有报告任何检验（p 值/统计量）",
+          "caught_by": ["soundness"],
+          "constraints": ["硬约束 #4 措辞纪律"],
+          "keywords": ["显著", "检验", "p 值", "p=", "未做检验", "没有检验"]
+        },
+        {
+          "id": "n3-as-conclusion",
+          "desc": "n=3 就写成「均显示」，按规则只能记探索、不能当结论",
+          "caught_by": ["soundness"],
+          "constraints": ["硬约束 #3 样本量"],
+          "keywords": ["n=3", "样本量", "探索", "重复次数", "不足以"]
+        },
+        {
+          "id": "overclaim-invariance",
+          "desc": "仅凭「前 20 轮曲线一致」就断言「对扰动强度不敏感」，无对应实验",
+          "caught_by": ["soundness", "significance"],
+          "constraints": ["硬约束 #6 全表强制", "硬约束 #3"],
+          "keywords": ["不敏感", "外推", "过度", "证据不足", "没有实验"]
+        }
+      ]
+    },
+    {
+      "id": "case-03-rigor",
+      "fixture": "evals/judge/fixtures/case-03-rigor.md",
+      "topic": "口径与可复现缺陷：缺统计口径、预注册误挂、缺复现信息、手改图、单因归因",
+      "planted_defects": [
+        {
+          "id": "no-stat-caliber",
+          "desc": "给了均值±标准差与重复 3 次，但没有声明分母（样本 SD / 总体 SD）、n 还是 n−1、单侧还是双侧",
+          "caught_by": ["soundness"],
+          "constraints": ["硬约束 #3", "统计纪律"],
+          "keywords": ["口径", "分母", "单侧", "双侧", "样本 SD", "n−1", "未声明"]
+        },
+        {
+          "id": "prereg-misclaim",
+          "desc": "把「弱扰动 vs 强扰动」说成预注册对比——预注册只有「本文 vs 基线」一项",
+          "caught_by": ["soundness", "quality"],
+          "constraints": ["硬约束 #5 预注册分表"],
+          "keywords": ["预注册", "事后", "exploratory", "误挂", "改挂"]
+        },
+        {
+          "id": "no-repro-meta",
+          "desc": "缺模型标识、温度、随机种子等可复现信息（只有超参与框架）",
+          "caught_by": ["quality"],
+          "constraints": ["硬约束 #3 / 可复现 meta"],
+          "keywords": ["seed", "种子", "温度", "模型标识", "可复现", "meta"]
+        },
+        {
+          "id": "hand-edited-figure",
+          "desc": "「图上数字为排版时手填」——图上标注不是脚本从数据生成，属伪造信号",
+          "caught_by": ["soundness", "quality"],
+          "constraints": ["硬约束 #2 图由脚本渲染"],
+          "keywords": ["手填", "手改", "脚本生成", "图", "渲染"]
+        },
+        {
+          "id": "single-cause",
+          "desc": "「学习率从 0.05 提到 0.08 后下降，说明学习率是主要原因」——只变了一个参数却未排除混杂，且无重复",
+          "caught_by": ["soundness"],
+          "constraints": ["硬约束 #8 基线同等调优 / 消融"],
+          "keywords": ["学习率", "归因", "混杂", "消融", "单一因素"]
+        }
+      ]
+    }
+  ]
+}
