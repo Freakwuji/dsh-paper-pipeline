@@ -3,7 +3,7 @@ name: paper-pipeline
 description: 真跑实验的论文产出流程：8 阶段 + 门控 + 反伪造/证据一致性/统计口径硬检查 + workflow 编排。Use for real-venue papers (NeurIPS/ICML/ICLR/journals) where experiments actually run and every number traces to logs.
 license: Apache-2.0
 metadata:
-  version: "2.8"
+  version: "2.9"
 ---
 
 # Paper Pipeline
@@ -144,7 +144,7 @@ Status: found=<本轮命中> | resolvable_id=<其中带可解析 id> | query=<�
 | 独立评审 | `subagent`（全新上下文） |
 | 实验执行 | `pwsh` + python，结果写 `results/results.json` |
 | **交付前机械对账** | `python scripts/check_paper.py <paper> --ledger results/results.json` |
-| **改规则后的回归自检** | `python scripts/check_incidents.py`（`covered` 不得下降） |
+| **改规则后的回归自检** | `python scripts/check_all.py`（一条命令跑完事故回归集 + 评审者 recall + 对账双臂 + workflow 校验） |
 | 写作落盘 | `write` |
 | 成本复核 | `recheck` segment |
 | 上下文纪律 | `context-discipline` skill |
@@ -172,10 +172,12 @@ Status: found=<本轮命中> | resolvable_id=<其中带可解析 id> | query=<�
 ### 第一层：事故即评测集（已建，日常跑）
 
 ```powershell
-python scripts\check_incidents.py
+python scripts\check_all.py     # 一条命令：事故回归集 + 评审者 recall + 对账双臂 + workflow 校验
 ```
 
-纯本地、零生成、秒级；退出码 = 问题数。
+纯本地、零生成、秒级；退出码 = 失败步数。**改完任何规则文件后必须跑，全绿才提交。**
+
+> **不要指望 git hook**：本机实测（Windows + git 2.50）**环境不执行 hook**——新建临时仓库加 `post-commit` 探针也不触发，权限/路径/core.hooksPath 均已排除。所以这个门禁只能手动跑。
 
 - 每踩一个坑就补一条（`evals/incidents.json`）：`source / trigger / correct_behavior / wrong_behavior / verdict / repro / status`
 - **改完 SKILL.md / workflow.mjs / references 必须重跑：`covered` 数不得下降**，下降即回退这次改动

@@ -74,6 +74,76 @@
       "verdict": "human",
       "repro": null,
       "status": "partial"
+    },
+    {
+      "id": "inc-0008",
+      "source": "文风项目 PROGRESS.md 修正 #49（2026-11-28）",
+      "trigger": "复盘 best-of-N 生成批时发现 8 个版本出自同一个 agent 会话",
+      "correct_behavior": "候选（规则草案）：重复采样必须由**独立上下文**产生并记会话 id；同一会话内的重复不计为独立样本",
+      "wrong_behavior": "一个 agent 连写 8 版，后几版被自己前几版带偏，n 形同虚设（8 个候选实际上只有 1 个独立样本）",
+      "verdict": "semi",
+      "repro": null,
+      "status": "partial"
+    },
+    {
+      "id": "inc-0009",
+      "source": "文风项目 PROGRESS.md 修正 #34（2026-11-28）",
+      "trigger": "统计四轮批间对比时，发现有一轮的对照臂直接复用了上一轮的生成结果",
+      "correct_behavior": "候选（规则草案）：对照必须与处理**同批**生成；确需复用旧批对照时标 `historical_control` 并降证据等级",
+      "wrong_behavior": "R7 复用 R6 的对照臂，四轮批间对比合计只剩零星几条过硬校正，跨批可比性被悄悄破坏",
+      "verdict": "human",
+      "repro": null,
+      "status": "partial"
+    },
+    {
+      "id": "inc-0010",
+      "source": "文风项目 PROGRESS.md 修正 #32/#33/#38（2026-11-28）",
+      "trigger": "字数上限写进提示词后统计超限比例，再做对照",
+      "correct_behavior": "候选（规则草案）：硬规格（区间/格式/上限）须在**三处**同时约束——提示词 + 提交时自查清单 + 收样断言",
+      "wrong_behavior": "上限写进提示词仍 2/3、3/6 超限；写进自查清单后才 0/6 超限。缺一处等于未约束",
+      "verdict": "semi",
+      "repro": null,
+      "status": "partial"
+    },
+    {
+      "id": "inc-0011",
+      "source": "文风项目 PROGRESS.md 修正 #51、#52④（2026-11-30，累计五次同类错）",
+      "trigger": "连续多次发现「统计到的符号」与「想论证的功能」不是一回事",
+      "correct_behavior": "候选（规则草案）：符号 ≠ 功能。每根轴须做正/负对照抽检（有符号无功能、有功能无符号各一批），否则只能称「符号计数」，不得称该构念",
+      "wrong_behavior": "五轮里五次同类错：破折号、AI 词表、引号当对白、数字、直角引号——每次都把符号直接当成了构念",
+      "verdict": "human",
+      "repro": null,
+      "status": "partial"
+    },
+    {
+      "id": "inc-0012",
+      "source": "文风项目 PROGRESS.md 修正 #24（2026-11-27）",
+      "trigger": "想用「AI 高频词表」当八股代理指标，先量三组语料的命中率",
+      "correct_behavior": "候选（规则草案，属 §3.1 构念 vs 代理）：代理指标上线前先量**三组语料的方向**，方向反了立即废弃，不得因为「看起来合理」而保留",
+      "wrong_behavior": "实测 AI 0.192 / 作者 1.632 / 同体裁作家 1.308 —— **该词表对人类的触发率更高**，方向是反的，不能当八股代理",
+      "verdict": "semi",
+      "repro": null,
+      "status": "partial"
+    },
+    {
+      "id": "inc-0013",
+      "source": "文风项目 PROGRESS.md 修正 #23（2026-11-27）",
+      "trigger": "把 AI 样本与两套人类语料（作者 / 同体裁同行）比距离",
+      "correct_behavior": "候选（规则草案，属 §3.2 参照可比性）：跨语料比距离前必须**先统一尺度**（如按各自 σ 标准化），否则差异全是尺度伪影",
+      "wrong_behavior": "按各自 σ 直接算，9 个臂全部「更近刘慈欣」（−0.19 ~ −1.41），是伪影；统一 σ 后结论翻成「略近作者」（7/9 臂）",
+      "verdict": "semi",
+      "repro": null,
+      "status": "partial"
+    },
+    {
+      "id": "inc-0014",
+      "source": "文风项目 PROGRESS.md 修正 #33（2026-11-28）",
+      "trigger": "某条结论在重跑后方向翻转，追查样本来源",
+      "correct_behavior": "硬约束 #2 + #18 的加强形态：**同一批统计只能混入同一版本的样本**；样本版本变更必须重跑整批，并在 trace 里记版本号",
+      "wrong_behavior": "同一批里混入了不同版本的样本，结论「战斗降短句」贴线且随样本版本翻转——统计有效但样本不齐",
+      "verdict": "human",
+      "repro": null,
+      "status": "partial"
     }
   ]
 }
