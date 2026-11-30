@@ -3,7 +3,7 @@ name: paper-pipeline
 description: 真跑实验的论文产出流程：8 阶段 + 门控 + 反伪造/证据一致性/统计口径硬检查 + workflow 编排。Use for real-venue papers (NeurIPS/ICML/ICLR/journals) where experiments actually run and every number traces to logs.
 license: Apache-2.0
 metadata:
-  version: "2.5"
+  version: "2.6"
 ---
 
 # Paper Pipeline

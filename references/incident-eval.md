@@ -42,6 +42,7 @@
 
 | 时机 | 跑什么 | 门槛 |
 |---|---|---|
+| **动规则之前** | `python scripts/check_incidents.py` 记下当前数字 | 先有基线，否则改完不知道是升还是降（baseline 是静态的，不等于"改前状态"） |
 | 平时 | `python scripts/check_incidents.py`（纯本地、零生成、秒级） | 退出码 0 |
 | **改完 SKILL.md / workflow.mjs / references 之后** | 同上 + 人工过一遍 `semi`/`human` 项 | **`covered` 数不得下降**；下降即回退该改动 |
 | 每轮跑批后 | 新踩的坑立刻补成条目 | 条目只增不减 |
