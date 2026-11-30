@@ -3,7 +3,7 @@ name: paper-pipeline
 description: 真跑实验的论文产出流程：8 阶段 + 门控 + 反伪造/证据一致性/统计口径硬检查 + workflow 编排。Use for real-venue papers (NeurIPS/ICML/ICLR/journals) where experiments actually run and every number traces to logs.
 license: Apache-2.0
 metadata:
-  version: "2.3"
+  version: "2.4"
 ---
 
 # Paper Pipeline
@@ -55,6 +55,8 @@ metadata:
 13. **门控必须留痕**：G1/G2/G3 不许"想了一下就当过了"——每道门控在 `PROGRESS.md` 留一行：谁批的、何时、批的什么。**没有留痕的门控等于没做**（真实教训：某项目三轮门控全部被跳过，自己复盘时才发现）。
 14. **子代理回执自校验**：每个写文件的子代理，回执里必须带「文件存在 + 末尾完整」的自检结果。真实事故：18 个子代理里 3 个写完报失败、1 个漏了输出路径，都得补发消息才收齐。
 15. **指标口径审计**：凡统计某类字符/结构的指标，先抽样确认真实分布里的**变体写法**。真实事故：引号指标只数 `“`，结果 51 份样本里 10 份被算成"零对白"，连作者基线都算错了。
+16. **选择与评价分离（留出集纪律）**：超参、特征、阈值、配方、候选稿等一切选择只在**参照侧**做；评测集与待测批次**只评一次**；选择器与评价器**不得共用同一组指标**；读批次用显式白名单，禁通配。真实事故：在留出池上搜 63 种特征组合取最大，报的是乐观值；`samples*` 通配把待测批扫进训练类，选稿成了自我印证。
+17. **效应量门槛（最小可检测效应）**：报"有效"前先给噪声底（同配置重复 run 的 SD，或分半信度），算**臂间差 / 同臂 SD**：<1 记「未检出」，≥2 才算「有效应」，1–2 记「弱证据」；批间差须附「去掉主导特征」的版本；累计判定次数要记账（那是多重比较的分母）。`1×/2×` 是启发式默认值，按领域惯例调整并写明。真实事故：21 批里 8 批臂间差小于同臂噪声（最低 0.08），此前被当成结论写过。
 
 ## 搜索优先（Search-First）
 
@@ -157,6 +159,7 @@ metadata:
 | 要搜索、要开新方向、要判断选题 | `references/search-playbook.md` |
 | 要做统计、写结果、报数字 | `references/stats-reporting.md` |
 | 超预算 / 想放弃 / 撞限流 | `references/cost-gate.md` |
+| 要设计指标、判断效应是否真的存在、搭参照集或人评包 | `references/measurement-validation.md`（含 S3.5 仪器登记的候选规则与模板） |
 
 ## 本流程的自证方式（先读，再决定是否采信它）
 
@@ -195,8 +198,10 @@ python scripts\check_paper.py paper\main.md  --ledger results\results.json --str
 ## 交付前自检
 
 - [ ] **`check_paper.py` 退出码 0**（图/表引用 + 结果段数字可追溯 + 样本冻结通过）
+- [ ] 一切选择都在参照侧完成，评测集只评过一次（记录选择侧与评测次数）
+- [ ] 每个「有效」都附了臂间差 / 同臂 SD 与噪声底；<1 的已改记「未检出」
 - [ ] S3 每个核心假设有 ≥2 条实验分支 + 剪枝标准
-- [ ] S7 已按三类归档（`protocol_mismatch` / `evidence_mismatch` / `missing_scientific_core`），且对着 15 条硬约束逐条打过勾
+- [ ] S7 已按三类归档（`protocol_mismatch` / `evidence_mismatch` / `missing_scientific_core`），且对着 17 条硬约束逐条打过勾
 - [ ] 图表过过回路（渲染 → 读图 → 说不出贡献就改）
 - [ ] 每个结论都标了 n；n<6 只当"观察"，多重比较已校正
 - [ ] 样本有 `sha256_16 + mtime` 冻结，未被覆盖
@@ -226,5 +231,7 @@ python scripts\check_paper.py paper\main.md  --ledger results\results.json --str
 - ❌ 用 1–10 自评分当质量门
 - ❌ 无 `max_rounds` 的 REFINE 循环
 - ❌ 论文写完才发现 trial 数对不上
+- ❌ 用同一个指标既选拔又评价（选拔完再宣布选出来的更好）
+- ❌ 臂间差小于同臂噪声，仍写成"有效"
 - ❌ S8 只让模型"逐项对一遍"，不跑 `check_paper.py`（自称查过 ≠ 查过）
 - ❌ 把"环境配置踩的坑"写成研究贡献
