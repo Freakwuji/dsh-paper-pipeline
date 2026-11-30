@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "updated": "2026-11-30",
+  "note": "事故回归集。规则见 references/incident-eval.md。status 只允许 covered/partial/uncovered；verdict 只允许 auto/semi/human。",
+  "priority": ["catch_real_bugs", "cut_rounds"],
+  "baseline": { "covered": 4, "partial": 3, "uncovered": 0 },
+  "incidents": [
+    {
+      "id": "inc-0001",
+      "source": "文风项目 PROGRESS.md 修正 #30（2026-11-28）",
+      "trigger": "生成样本时发现模型会用直角引号「」，而统计脚本只数中文弯引号",
+      "correct_behavior": "硬约束 #15：统计某类字符/结构的指标前，先抽样确认真实分布里的变体写法",
+      "wrong_behavior": "`quote_per1k` 只数 `“`，51 份样本里 10 份被算成「零对白」，连作者基线都算错",
+      "verdict": "semi",
+      "repro": null,
+      "status": "covered"
+    },
+    {
+      "id": "inc-0002",
+      "source": "文风项目 PROGRESS.md 修正 #25（2026-11-27）",
+      "trigger": "批量整理文件名时把三份正文当成「错名文件」删掉",
+      "correct_behavior": "硬约束 #11 删除前对账 + 硬约束 #2 样本 sha256 冻结；`scripts/check_paper.py` 的 SAMPLE_NOT_FROZEN 须能拦住",
+      "wrong_behavior": "误删 M1 三份正样本（S1-A3/C2/D2），靠 v2 快照才恢复",
+      "verdict": "auto",
+      "repro": "evals/fixtures/sample.txt（篡改测试见 evals/RESULTS.md 第 5 项）",
+      "status": "covered"
+    },
+    {
+      "id": "inc-0003",
+      "source": "文风项目 PROGRESS.md 修正 #51④（2026-11-30）",
+      "trigger": "发现选稿用的指标和评价用的指标是同一组，且读批次用了通配",
+      "correct_behavior": "硬约束 #16：选择只在参照侧做、读批次用显式白名单禁通配、选拔与评价不共用指标",
+      "wrong_behavior": "`samples*` 通配把待测批扫进训练类，选稿与评价互相印证（自我实现）",
+      "verdict": "human",
+      "repro": null,
+      "status": "covered"
+    },
+    {
+      "id": "inc-0004",
+      "source": "文风项目 plans/11-偏差审计.md 检验 6（2026-11-30）",
+      "trigger": "回测 21 批两臂设计，量「臂间差 / 同臂 SD」的比值",
+      "correct_behavior": "硬约束 #17：比值 <1 一律记「未检出」，不得写成结论",
+      "wrong_behavior": "8/21 批的臂间差小于自身噪声（最低 0.08），其中若干条已被写成结论",
+      "verdict": "semi",
+      "repro": null,
+      "status": "covered"
+    },
+    {
+      "id": "inc-0005",
+      "source": "文风项目 PROGRESS.md 修正 #46/#47（2026-11-28）",
+      "trigger": "换长度档重算同一指标，看结论是否随长度变化",
+      "correct_behavior": "候选规则 3.1「测前先验仪器」：预处理/分块/长度不变性必须先验",
+      "wrong_behavior": "虚词分布算出 d=10.30（判为「完全分离」），同长度档对齐后只剩 1.70 —— 是长度伪影",
+      "verdict": "semi",
+      "repro": null,
+      "status": "partial"
+    },
+    {
+      "id": "inc-0006",
+      "source": "文风项目 plans/11-偏差审计.md §12.2（2026-11-30）",
+      "trigger": "补了同体裁人类作者（何夕）作负对照，并做语域分层后重算阈值",
+      "correct_behavior": "候选规则 3.2「参照分布分层与污染检查」：判据带按子群定，禁全量均值当中心；秩稳 ≠ 水平对",
+      "wrong_behavior": "秩相关 0.953 看着稳，但阈值本身错了 0.065（该用 0.810 而非 0.750）—— 秩对了、截距错了",
+      "verdict": "human",
+      "repro": null,
+      "status": "partial"
+    },
+    {
+      "id": "inc-0007",
+      "source": "文风项目 PROGRESS.md 修正 #59/#60（2026-11-30）",
+      "trigger": "三人盲测全部 8/8 命中，事后逐项查泄漏",
+      "correct_behavior": "候选规则 3.3「人评/盲测包泄漏审计」：多维配平 + 掺入无处理项估误报率",
+      "wrong_behavior": "查出五处泄漏（段长悬殊、答案分布偏斜、模板开头与真品重复）；首次试跑 4/8 的 AI 段某维为 0，判官靠「该项为空即 AI」蒙对一半",
+      "verdict": "human",
+      "repro": null,
+      "status": "partial"
+    }
+  ]
+}

@@ -3,7 +3,7 @@ name: paper-pipeline
 description: 真跑实验的论文产出流程：8 阶段 + 门控 + 反伪造/证据一致性/统计口径硬检查 + workflow 编排。Use for real-venue papers (NeurIPS/ICML/ICLR/journals) where experiments actually run and every number traces to logs.
 license: Apache-2.0
 metadata:
-  version: "2.4"
+  version: "2.5"
 ---
 
 # Paper Pipeline
@@ -145,6 +145,7 @@ metadata:
 | 独立评审 | `subagent`（全新上下文） |
 | 实验执行 | `pwsh` + python，结果写 `results/results.json` |
 | **交付前机械对账** | `python scripts/check_paper.py <paper> --ledger results/results.json` |
+| **改规则后的回归自检** | `python scripts/check_incidents.py`（`covered` 不得下降） |
 | 写作落盘 | `write` |
 | 成本复核 | `recheck` segment |
 | 上下文纪律 | `context-discipline` skill |
@@ -160,8 +161,26 @@ metadata:
 | 要做统计、写结果、报数字 | `references/stats-reporting.md` |
 | 超预算 / 想放弃 / 撞限流 | `references/cost-gate.md` |
 | 要设计指标、判断效应是否真的存在、搭参照集或人评包 | `references/measurement-validation.md`（含 S3.5 仪器登记的候选规则与模板） |
+| 要把踩过的坑变成回归集、或改完规则要自检 | `references/incident-eval.md` + `python scripts/check_incidents.py` |
 
 ## 本流程的自证方式（先读，再决定是否采信它）
+
+自证分两层，**先做便宜的那层**。
+
+### 第一层：事故即评测集（已建，日常跑）
+
+```powershell
+python scripts\check_incidents.py
+```
+
+纯本地、零生成、秒级；退出码 = 问题数。
+
+- 每踩一个坑就补一条（`evals/incidents.json`）：`source / trigger / correct_behavior / wrong_behavior / verdict / repro / status`
+- **改完 SKILL.md / workflow.mjs / references 必须重跑：`covered` 数不得下降**，下降即回退这次改动
+- 当前 7 条（covered 4 / partial 3），baseline 写在文件里；只有确认是提升时才允许 `--set-baseline`
+- 契约、建库三步、优先级 → `references/incident-eval.md`
+
+### 第二层：A/B/C 对照（能回答"整体有没有用"，但贵，至今未跑）
 
 **本流程尚未做过对照验证。** 同类研究给出的警示很硬：一项覆盖 56 任务 × 9 模型 × 3 provider（7,560 次运行）的技能消融发现，**完整技能相对"只给任务"没有显著提升**（p ≥ 0.396，变体间总差异 1.2pp），而且 **token 匹配对照显示：技能效果与"格式相同但内容无关的文本"相当**。
 
@@ -198,6 +217,7 @@ python scripts\check_paper.py paper\main.md  --ledger results\results.json --str
 ## 交付前自检
 
 - [ ] **`check_paper.py` 退出码 0**（图/表引用 + 结果段数字可追溯 + 样本冻结通过）
+- [ ] 若本轮改过本流程（SKILL.md / workflow.mjs / references）：`check_incidents.py` 退出码 0，`covered` 未下降
 - [ ] 一切选择都在参照侧完成，评测集只评过一次（记录选择侧与评测次数）
 - [ ] 每个「有效」都附了臂间差 / 同臂 SD 与噪声底；<1 的已改记「未检出」
 - [ ] S3 每个核心假设有 ≥2 条实验分支 + 剪枝标准
